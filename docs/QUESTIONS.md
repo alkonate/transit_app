@@ -106,8 +106,12 @@ le scénario `terminus-populaires`, les lignes qui desservent beaucoup de termin
 
 **Indices.** `map.merge(ligne, 1, Integer::sum)` ; `CustomerView.line()` et `CustomerView.mode()`.
 
-**Pièges.** Oublier qu'une ligne sans client en attente n'apparaît pas dans la table (affichez 0 ou rien, mais choisissez).
+**Pièges.** Oublier qu'une ligne sans client en attente n'apparaît pas dans la table (affichez 0 ou rien, mais choisissez). 
 
+**Réponse** Pendant Snapshot.capture, on compte les clients qui attendent un bus dans une HashMap<Integer, Integer> (ligne → nombre de clients).
+Les lignes sont d'abord initialisées à 0 pour que les lignes vides s'affichent aussi.
+La complexité en mémoire est en O(k) pour k lignes de bus : la table ne garde qu'un compteur par ligne, quel que soit le nombre de clients.
+Une TreeMap donnerait directement un affichage trié, pour la même mémoire, O(k).
 ---
 
 ### Q3. Le taux d'occupation des bus — *structure : parcours de `List`, agrégation*
