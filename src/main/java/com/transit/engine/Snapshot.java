@@ -24,6 +24,7 @@ import static com.transit.agent.CustomerView.Mode.BUS;
  * @param waiting          les clients qui attendent un bus ou un Uber
  * @param publishedAtNanos {@link System#nanoTime()} au moment de la publication
  * @param tickPeriodNanos  durée actuelle d'un tick (plus courte en avance rapide)
+ * @param waitingByLine numéro de ligne → nombre de clients qui attendent un bus (0 si personne)
  */
 public record Snapshot(long tick, List<VehicleView> vehicles, List<CustomerView> waiting, Map<Integer, Integer> waitingByLine,
                        Stats stats, long publishedAtNanos, long tickPeriodNanos) {
@@ -43,15 +44,16 @@ public record Snapshot(long tick, List<VehicleView> vehicles, List<CustomerView>
 
         List<CustomerView> waiting = new ArrayList<>();
         long inTransit = 0;
+        // FAIT Q2 (★) : compter les clients en attente par ligne (Map<Integer, Integer>) — voir docs/QUESTIONS.md
         Map<Integer, Integer> waitingByLine = new HashMap<>();
         buses.forEach(bus -> waitingByLine.put(bus.line().number(),0));
         for (Customer c : customers) {
             if (c.isWaiting()) {
                 var cv = view(c);
                 waiting.add(cv);
-        // TODO Q2 (★) : compter les clients en attente par ligne (Map<Integer, Integer>) — voir docs/QUESTIONS.md
                 if (cv.mode() == BUS){
-                    waitingByLine.merge(cv.line(), 1, Integer::sum);                }
+                    waitingByLine.merge(cv.line(), 1, Integer::sum);
+                }
             } else if (c.state() == Customer.State.IN_TRANSIT) {
                 inTransit++;
             }
