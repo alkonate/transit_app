@@ -31,7 +31,7 @@ public final class TripPlanner {
         this.graph = new BusNetwork(map, transferMinutes);
     }
 
-    // DO Q7 (★★) : mémoriser les itinéraires déjà calculés (cache HashMap) — voir docs/QUESTIONS.md
+    // FAIT Q7 (★★) : mémoriser les itinéraires déjà calculés (cache HashMap) — voir docs/QUESTIONS.md
     /**
      * @return les courses en bus les plus rapides de {@code origin} à {@code destination} (deux arrêts), ou
      *         une liste vide si c'est le même arrêt, si ce ne sont pas des arrêts, ou s'ils ne sont pas reliés
@@ -61,7 +61,7 @@ public final class TripPlanner {
         return List.copyOf(rides);
     }
 
-    List<BusRide> findRides(int origin, int destination) {
+    List<BusRide> findRides(int origin,int destination) {
         return ShortestPath.find(graph.boardingsAt(origin), b -> b.stop() == destination, graph::steps)
                 .map(path -> toRides(path.nodes()))
                 .orElse(List.of());
