@@ -23,7 +23,7 @@ class UberTest {
     @Test
     void wandersAlongEdgesWithoutUTurnsExceptAtDeadEnds() {
         CityMap map = TestMaps.defaultCity();
-        Uber uber = new Uber("U", map, 0, new Random(1), new UberRequests());
+        Uber uber = new Uber("U", map, 0, new Random(1));
         int beforePrevious = -1, previous = uber.currentNode();
         for (long tick = 1; tick <= 20_000; tick++) {
             uber.update(tick);
@@ -42,7 +42,7 @@ class UberTest {
     @Test
     void turnsAroundAtADeadEnd() {
         CityMap map = TestMaps.street();
-        Uber uber = new Uber("U", map, 2, new Random(3), new UberRequests());
+        Uber uber = new Uber("U", map, 2, new Random(3));
         int visitsTo4 = 0;
         int previous = uber.currentNode();
         for (long tick = 1; tick <= 2_000; tick++) {
@@ -63,12 +63,10 @@ class UberTest {
         CityMap map = TestMaps.street();
         Metrics metrics = new Metrics();
         Customer customer = new Customer(0, List.of(new UberRide(4, 0)), 0, new BusStops(), metrics, FARES);
-        UberRequests requests = new UberRequests();
-        Uber uber = new Uber("U", map, 3, new Random(1), requests);
-
+        Uber uber = new Uber("U", map, 3, new Random(1));
+        uber.assign(customer);
         boolean sawCustomerOnBoard = false;
         for (long tick = 1; tick <= 500 && customer.state() != Customer.State.ARRIVED; tick++) {
-            requests.refresh(List.of(customer));
             uber.update(tick);
             sawCustomerOnBoard |= uber.view().passengers() == 1;
         }
@@ -83,31 +81,15 @@ class UberTest {
         assertEquals(customer.paidCents(), metrics.uberRevenueCents());
     }
 
-    @Test
-    void aFreeUberIgnoresCustomersAlreadyClaimed() {
-        CityMap map = TestMaps.street();
-        Customer customer = new Customer(0, List.of(new UberRide(4, 0)), 0, new BusStops(), new Metrics(), FARES);
-        UberRequests requests = new UberRequests();
-        requests.refresh(List.of(customer));
-        Uber first = new Uber("U1", map, 3, new Random(1), requests);
-        Uber second = new Uber("U2", map, 3, new Random(2), requests);
-
-        first.update(1);
-        second.update(1);
-        assertTrue(!first.isFree());
-        assertTrue(second.isFree());
-    }
 
     @Test
     void stopsOneMinuteToPickUpTheCustomer() {
         CityMap map = TestMaps.street();
         Customer customer = new Customer(0, List.of(new UberRide(3, 0)), 0, new BusStops(), new Metrics(), FARES);
-        UberRequests requests = new UberRequests();
-        Uber uber = new Uber("U", map, 3, new Random(1), requests); // déjà sur place
-
+        Uber uber = new Uber("U", map, 3, new Random(1)); // déjà sur place
+        uber.assign(customer);
         int ticksAtPickup = 0;
         for (long tick = 1; tick <= 3 * Time.STOP_DWELL_TICKS; tick++) {
-            requests.refresh(List.of(customer));
             uber.update(tick);
             if (customer.state() == Customer.State.IN_TRANSIT && uber.view().x() == map.node(3).x()) {
                 ticksAtPickup++; // client à bord, voiture encore au point de prise en charge

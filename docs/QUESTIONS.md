@@ -482,6 +482,14 @@ et les clients déjà attribués.
 **Pièges.** Le nombre de paires est (Uber libres × clients) : avec beaucoup de clients, limitez-vous
 aux k plus proches de chaque Uber.
 
+**Réponse** Le Dispatcher trie toutes les paires (Uber libre, client) par distance dans une PriorityQueue,
+et les attribue de la plus courte à la plus longue. Deux HashSet font sauter les paires dont l'Uber ou le client est déjà pris.
+Avant, chaque Uber prenait le client le plus proche de lui, et la course entre threads décidait qui gagnait.
+Exemple sur une rue droite : U1 est à la position 0, le client A à 40, U2 à 100 et le client B à 400. 
+Les deux Uber veulent A. Si U2 l'obtient en premier, U1 doit aller chercher B, et la flotte roule 60 + 400 = 460.
+Le glouton prend toujours (U1, A) en premier, et la flotte roule 40 + 300 = 340, quel que soit l'ordre des threads.
+Avec U Uber libres et C clients en attente, la complexité est O(U × C) en mémoire : la file contient une paire par combinaison. Un seul thread décide, donc deux Uber ne peuvent plus viser le même client, et tryClaim() n'est plus nécessaire pour la concurrence.
+
 ---
 
 ### Q13. Remplacer `parallelStream` — *concurrence : `ExecutorService`, `invokeAll`*
