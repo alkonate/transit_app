@@ -43,7 +43,7 @@ class StudentPanel extends JPanel {
     void refresh(Snapshot snapshot) {
         List<String> lines = new ArrayList<>();
         // TODO Q1 : plus longue attente avant de monter
-        // TODO Q2 : clients en attente, ligne par ligne
+        // FAIT Q2 : clients en attente, ligne par ligne
         lines.addAll(waitingByLineLines(snapshot));
         // TODO Q3 : taux d'occupation moyen des bus et bus le plus chargé
         // TODO Q8 : nombre de clients qui ont abandonné
