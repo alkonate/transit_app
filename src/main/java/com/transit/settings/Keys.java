@@ -29,6 +29,17 @@ final class Keys {
         }
     }
 
+    // Q6 : Vérifie qu'une clé correspond à une des valeurs autorisées (ex. nearest | fifo)
+    String choice(String key, String... allowed) {
+        String value = raw(key).toLowerCase();
+        for (String option : allowed) {
+            if (option.equals(value)) {
+                return value;
+            }
+        }
+        throw new IllegalArgumentException(key + " = " + value + " : attendu " + String.join(" | ", allowed));
+    }
+
     private String raw(String key) {
         String value = properties.getProperty(key);
         if (value == null || value.isBlank()) {

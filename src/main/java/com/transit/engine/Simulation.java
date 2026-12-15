@@ -62,10 +62,12 @@ public final class Simulation implements Runnable {
         this.fares = Fares.of(settings.fares());
         addBuses(map, settings.fleet());
         List<Integer> intersections = map.intersectionIds();
-        for (int i = 1; i <= settings.fleet().ubers(); i++) {
+            for (int i = 1; i <= settings.fleet().ubers(); i++) {
             int start = intersections.get(random.nextInt(intersections.size()));
-            ubers.add(new Uber("UBER-" + i, map, start, random, uberRequests));
+            // Q6 : Passe la stratégie de dispatch (nearest ou fifo) aux Uber
+            ubers.add(new Uber("UBER-" + i, map, start, random, uberRequests, settings.fleet().uberDispatch()));
         }
+
         TripPlanner planner = new TripPlanner(map, settings.customers().transferMinutes());
         spawner = new CustomerSpawner(map, planner, random, settings.customers());
         publishSnapshot();

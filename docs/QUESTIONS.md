@@ -254,6 +254,8 @@ avec `fifo`.
 l'ordre de `waitingSince()`, ou bien conservée d'un tick à l'autre (et alors retirer les clients
 réservés). Choisissez et justifiez.
 
+#### Réponse :  Nous avons ajouté un fifo dans les réglages et utilisé une file ArrayDeque dans UberRequests, rangée par ordre d'arrivée . À chaque tick, cette file est remise à jour et copiée pour que chaque Uber puisse y piocher sans gêner les autres. En mode fifo, un Uber libre prend directement le premier client de la file , alors qu'avant , il prenait le client le plus proche de lui même si un autre client avait demandé avant. Sur le scénario flotte-uber (après 10 h), le mode fifo réduit la plus longue attente, mais augmente légèrement l'attente moyenne car les Uber roulent plus loin à vide.
+
 ---
 
 ### Q7. Mémoriser les itinéraires — *structure : cache `HashMap` (mémoïsation)*

@@ -24,6 +24,8 @@ public final class Uber implements Agent {
     private final Movement movement;
     private final Random random;
     private final UberRequests requests;
+    // Q6 : Stratégie FIFO activée si true, sinon "nearest"
+    private final boolean fifo;
 
     private final Deque<Integer> route = new ArrayDeque<>();
     private Customer customer;
@@ -35,17 +37,27 @@ public final class Uber implements Agent {
     public static final int CAPACITY = 1;
 
     public Uber(String id, CityMap map, int startNode, Random random, UberRequests requests) {
+        this(id, map, startNode, random, requests, "nearest");
+    }
+
+    // Q6 : Constructeur avec paramètre de stratégie ("nearest" ou "fifo")
+    public Uber(String id, CityMap map, int startNode, Random random, UberRequests requests, String uberDispatch) {
         this.id = id;
         this.map = map;
         this.movement = new Movement(map, startNode);
         this.random = random;
         this.requests = requests;
+        this.fifo = "fifo".equalsIgnoreCase(uberDispatch);
     }
 
     @Override
     public void update(long currentTick) {
         if (customer == null) {
-            claimNearestRequest();
+            if (fifo) {
+                claimFifoRequest();
+            } else {
+                claimNearestRequest();
+            }
         }
         if (stopTicksLeft > 0) {
             stopTicksLeft--; // arrêté le temps que le client monte ou descende
@@ -60,6 +72,20 @@ public final class Uber implements Agent {
             }
         }
         movement.step();
+    }
+
+    // Q6 : Prend la première demande disponible en tête de file (premier arrivé, premier servi)
+    private void claimFifoRequest() {
+        Deque<Customer> queue = requests.fifo();
+        while (!queue.isEmpty()) {
+            Customer candidate = queue.pollFirst();
+            if (candidate.tryClaim()) {
+                customer = candidate;
+                onBoard = false;
+                driveTo(candidate.currentRide().from());
+                return;
+            }
+        }
     }
 
     /**
