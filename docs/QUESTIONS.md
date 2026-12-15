@@ -80,6 +80,8 @@ record ne fait que monter.
 **Pièges.** Faire `if (wait > record.get()) record.set(wait);` : deux opérations séparées, donc pas
 atomiques (c'est exactement le bug à éviter).
 
+#### Réponse : Nous avons ajouté un AtomicLong  dans Metrics, pour que chaque montée dans recordBoarding avec longestWaitTicks.accumulateAndGet(waitTicks, Math::max), puis affiché dans StudentPanel via Snapshot.Stats. Avec un simple long, le record peut être perdu : si  le thread A arrive avec  le thread B avec en même temps, les deux lisent ce qui est  écrit 5, mais B écrit  juste après et écrase le vrai record. La méthode accumulateAndGet évite cela grâce à une boucle atomique compareAndSet : elle vérifie que le record n'a pas changé entre la lecture et l'écriture, et recommence automatiquement si un autre thread l'a modifié entre-temps  en temps et  en mémoire. Contrairement aux autres compteurs, un LongAdder ne convient pas ici car il additionne des compteurs séparés par thread et ne permet pas de comparer et garder un maximum global en une seule opération atomique.
+
 ---
 
 ### Q2. Les clients par ligne — *structure : `HashMap` de comptage*
