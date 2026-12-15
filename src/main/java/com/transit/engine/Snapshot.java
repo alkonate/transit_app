@@ -48,7 +48,7 @@ public record Snapshot(long tick, List<VehicleView> vehicles, List<CustomerView>
         // TODO Q2 (★) : compter les clients en attente par ligne (Map<Integer, Integer>) — voir docs/QUESTIONS.md
         // TODO Q3 (★) : taux d'occupation moyen des bus et bus le plus chargé — voir docs/QUESTIONS.md
         int fullBuses = (int) buses.stream().filter(Bus::isFull).count();
-        // Q1 : Ajout de metrics.longestWaitMinutes() dans les stats du snapshot
+        // FAIT Q1 : Ajout de metrics.longestWaitMinutes() dans les stats du snapshot
         Stats stats = new Stats(metrics.spawned(), customers.size() - inTransit, inTransit, metrics.delivered(),
                 metrics.transfers(), metrics.averageWaitMinutes(), metrics.longestWaitMinutes(),
                 metrics.averageTripMinutes(), fullBuses, metrics.busFares(), metrics.busRevenueCents(),
@@ -69,7 +69,7 @@ public record Snapshot(long tick, List<VehicleView> vehicles, List<CustomerView>
     }
 
     /** Les chiffres du tableau de bord à la fin du tick. Les durées sont en minutes simulées. */
-    // Q1 : Ajout du champ longestWaitMinutes dans Stats
+    // FAIT Q1 : Ajout du champ longestWaitMinutes dans Stats
     public record Stats(long spawned, long waiting, long inTransit, long delivered, long transfers,
                         double averageWaitMinutes, double longestWaitMinutes, double averageTripMinutes,
                         int fullBuses, long busFares, long busRevenueCents, long uberFares,
