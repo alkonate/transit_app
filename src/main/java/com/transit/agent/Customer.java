@@ -1,5 +1,6 @@
 package com.transit.agent;
 
+import com.transit.engine.EventLog;
 import com.transit.metrics.Metrics;
 import com.transit.trip.BusRide;
 import com.transit.trip.Fares;
@@ -39,6 +40,8 @@ public final class Customer implements Agent {
     private final BusStops stops;
     private final Metrics metrics;
     private final Fares fares;
+    // FAIT Q11 : Journal des événements (producteur multi-threads)
+    private final EventLog eventLog;
 
     private final AtomicReference<State> state = new AtomicReference<>(State.WAITING);
     private int rideIndex;
@@ -48,8 +51,14 @@ public final class Customer implements Agent {
     private long paidCents;
     private Bus bus;
 
-    /** @param trip non vide, chaque course partant de là où la précédente se termine */
+    /** Constructeur à 6 arguments conservé pour la compatibilité des tests existants. */
     public Customer(int id, List<? extends Ride> trip, long spawnTick, BusStops stops, Metrics metrics, Fares fares) {
+        this(id, trip, spawnTick, stops, metrics, fares, new EventLog());
+    }
+
+    /** @param trip non vide, chaque course partant de là où la précédente se termine */
+    public Customer(int id, List<? extends Ride> trip, long spawnTick, BusStops stops, Metrics metrics, Fares fares,
+                    EventLog eventLog) {
         if (trip.isEmpty()) {
             throw new IllegalArgumentException("Customer " + id + " has nowhere to go");
         }
@@ -60,9 +69,10 @@ public final class Customer implements Agent {
         this.stops = stops;
         this.metrics = metrics;
         this.fares = fares;
+        this.eventLog = eventLog;
     }
 
-   /**
+    /**
      * Les deux temps d'un tick, dans l'ordre : descendre, puis monter. Le moteur, lui, fait
      * descendre <b>tous</b> les clients avant d'en faire monter un seul (voir {@code Simulation.tick}).
      */
@@ -97,6 +107,8 @@ public final class Customer implements Agent {
                 setState(State.IN_TRANSIT);
                 metrics.recordBoarding(currentTick - waitingSince);
                 payBusFareOnce();
+                // FAIT Q11 : Publication de l'événement de montée
+                eventLog.publish(new EventLog.Event(currentTick, "client " + id + " monte dans le " + candidate.id()));
                 return;
             }
         }
@@ -155,11 +167,16 @@ public final class Customer implements Agent {
         if (rideIndex == trip.size() - 1) {
             setState(State.ARRIVED);
             metrics.recordDelivery(currentTick - spawnTick, paidCents);
+            // FAIT Q11 : Publication de l'événement d'arrivée
+            eventLog.publish(new EventLog.Event(currentTick, "client " + id + " arrive à destination"));
         } else {
+            Ride completed = trip.get(rideIndex);
             rideIndex++;
             waitingSince = currentTick;
             setState(State.WAITING);
             metrics.recordTransfer();
+            // FAIT Q11 : Publication de l'événement de correspondance
+            eventLog.publish(new EventLog.Event(currentTick, "client " + id + " change de ligne à l'arrêt " + completed.to()));
         }
     }
 

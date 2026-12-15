@@ -438,6 +438,7 @@ et l'historique en contient exactement 10. À l'écran, les événements défile
 **Pièges.** Construire le texte de l'événement coûte du temps : gardez-le court. Ne vous servez pas de
 `queue.size()` pour décider combien en retirer : elle peut changer pendant le parcours.
 
+#### Reponse : Nous avons utilisé une file ConcurrentLinkedQueue dans EventLog pour que tous les clients puissent envoyer leurs messages montée, arrivée, correspondance en même temps sans se gêner, et une ArrayDeque pour garder seulement les 10 derniers messages affichés à l'écran . Si on remplace la ConcurrentLinkedQueue par une simple ArrayList  le jeu plante ou perd des messages parce que plusieurs clients écrivent dedans en même temps sans sécurité. Par contre, l'ArrayDeque des 10 derniers messages n'a pas besoin de sécurité car un seul responsable y touche à la fin de chaque tour.
 ---
 
 ### Q12. Un dispatcher central — *structure : `PriorityQueue` de paires (Uber, client)*
