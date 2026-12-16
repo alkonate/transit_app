@@ -80,6 +80,8 @@ record ne fait que monter.
 **Pièges.** Faire `if (wait > record.get()) record.set(wait);` : deux opérations séparées, donc pas
 atomiques (c'est exactement le bug à éviter).
 
+**Réponse** Nous avons utilisé un AtomicLong dans Metrics avec accumulateAndGet(waitTicks, Math::max) pour enregistrer le record d'attente et l'afficher à l'écran. Avec un simple long, deux clients peuvent regarder l'ancien record en même temps : le premier écrit le vrai record , mais le deuxième écrit un plus petit chiffre juste après  et efface le bon record. accumulateAndGet évite cette erreur en vérifiant que personne n'a changé le record juste avant d'écrire, et recommence sinon (temps et mémoire \(O(1)\)). Un LongAdder ne marche pas ici car il sert seulement à additionner des chiffres, pas à garder le plus grand.
+
 ---
 
 ### Q2. Les clients par ligne — *structure : `HashMap` de comptage*
