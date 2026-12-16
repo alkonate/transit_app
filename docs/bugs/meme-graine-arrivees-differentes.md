@@ -1,6 +1,7 @@
 # Même graine, arrivées de clients différentes
 
-**Trouvé par** : l'équipe, avec l'aide d'une IA (Claude) — **Corrigé par** : l'équipe — **Commit du test** : 5dbd741 — **Commit de la correction** : [hash]
+**Trouvé par** : l'équipe, avec l'aide d'une IA (Claude) — **Corrigé par** : l'équipe — **Commit du test** : 5dbd741 — **Commit de la correction** : 39ab9fb (HEAD -> bug-meme-graine) Corrige : un Random par Uber, les arrivées de clients ne dépendent plus des threads
+
 ## Symptôme
 `SIMULATION.md` promet : « Même graine = même ville et mêmes arrivées de clients ». Ce n'est pas le
 cas : deux lancements du scénario par défaut (graine 42) ne font pas apparaître les mêmes clients.
