@@ -2,9 +2,8 @@ package com.transit.agent;
 
 import com.transit.engine.Simulation;
 import com.transit.metrics.Metrics;
+import com.transit.model.*;
 import com.transit.trip.Fares;
-import com.transit.model.CityMap;
-import com.transit.model.TestMaps;
 import com.transit.trip.BusRide;
 import com.transit.trip.TripPlanner;
 
@@ -21,6 +20,10 @@ class CustomerTest {
     private static final Fares FARES = new Fares(350, 300, 60);
 
     private static final int TRANSFER_MINUTES = 5;
+
+    /** Assez de ticks pour que le bus repasse plusieurs fois devant le client. */
+    private static final int SEVERAL_ROUND_TRIPS_TICKS = 1_000;
+
 
     private final CityMap map = TestMaps.street();
     private final BusStops stops = new BusStops();
@@ -138,5 +141,42 @@ class CustomerTest {
             step(buses, customers);
         }
         assertTrue(condition.getAsBoolean(), "condition not reached in 1000 ticks");
+    }
+
+    /**
+     * Cas limite : deux lignes empruntent la même rue (voir {@link #twoLinesOnTheSameStreet()}) et seul le bus
+     * de la ligne 7 passe. Il s'arrête devant le client et va dans le bon sens, mais le client attend la ligne 5 :
+     * il ne doit jamais y monter.
+     */
+    @Test
+    void staysWaitingWhenOnlyABusOfAnotherLineStopsAtItsStop() {
+        CityMap sharedStreet = twoLinesOnTheSameStreet();
+        BusLine line7 = sharedStreet.busLines().stream().filter(l -> l.number() == 7).findFirst().orElseThrow();
+        Bus otherLineBus = new Bus("7A", line7, sharedStreet, 40, 0);
+        Customer customer = new Customer(0, List.of(new BusRide(5, 0, 2)), tick, stops, metrics, FARES);
+
+        for (int i = 0; i < SEVERAL_ROUND_TRIPS_TICKS; i++) {
+            step(List.of(otherLineBus), List.of(customer));
+        }
+
+        assertEquals(Customer.State.WAITING, customer.state(), "boarded a bus of line 7 while waiting for line 5");
+        assertEquals(0, otherLineBus.passengers());
+    }
+
+    /**
+     * Les lignes 5 et 7 font le même trajet :
+     * <pre>
+     *   0 ---- 1 ---- 2        (trois arrêts communs aux deux lignes)
+     * </pre>
+     */
+    private static CityMap twoLinesOnTheSameStreet() {
+        List<Node> nodes = List.of(
+                new Node(0, 0, 0, Node.Type.INTERSECTION),
+                new Node(1, 40, 0, Node.Type.INTERSECTION),
+                new Node(2, 80, 0, Node.Type.INTERSECTION));
+        List<Edge> edges = List.of(new Edge(0, 1), new Edge(1, 2));
+        return new CityMap(200, 200, nodes, edges, List.of(
+                new BusLine(5, List.of(0, 1, 2)),
+                new BusLine(7, List.of(0, 1, 2))));
     }
 }
