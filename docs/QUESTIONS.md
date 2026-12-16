@@ -108,8 +108,12 @@ le scénario `terminus-populaires`, les lignes qui desservent beaucoup de termin
 
 **Indices.** `map.merge(ligne, 1, Integer::sum)` ; `CustomerView.line()` et `CustomerView.mode()`.
 
-**Pièges.** Oublier qu'une ligne sans client en attente n'apparaît pas dans la table (affichez 0 ou rien, mais choisissez).
+**Pièges.** Oublier qu'une ligne sans client en attente n'apparaît pas dans la table (affichez 0 ou rien, mais choisissez). 
 
+**Réponse** Pendant Snapshot.capture, on compte les clients qui attendent un bus dans une HashMap<Integer, Integer> (ligne → nombre de clients).
+Les lignes sont d'abord initialisées à 0 pour que les lignes vides s'affichent aussi.
+La complexité en mémoire est en O(k) pour k lignes de bus : la table ne garde qu'un compteur par ligne, quel que soit le nombre de clients.
+Une TreeMap donnerait directement un affichage trié, pour la même mémoire, O(k).
 ---
 
 ### Q3. Le taux d'occupation des bus — *structure : parcours de `List`, agrégation*
@@ -286,6 +290,11 @@ Dijkstra (comptez les appels à Dijkstra, ou mesurez le temps). `TripPlannerTest
 
 **Pièges.** Utiliser `int[]` comme clé de `Map` (son `equals` compare les adresses, pas le contenu).
 
+**Réponse** Une HashMap<StopPair, List<BusRide>> mémorise chaque itinéraire. Avec computeIfAbsent, Dijkstra n'est lancé qu'une fois par paire.
+StopPair est un record, donc ses equals/hashCode comparent le contenu, ce que ne ferait pas un int[].
+Avec 51 arrêts, le cache contient au plus 51 × 50 = 2 550 paires, soit une mémoire en O(n²) puisqu'on a (n*(n-1)).
+Il n'a pas besoin d'être thread-safe, car planByBus est appelé séquentielle et tourne sur le thread du moteur.
+Sur 10 000 appels, il faut 113,5 ms sans cache, 39,6 ms avec un cache vide au départ et 1,76 ms avec un cache rempli.
 ---
 
 ### Q8. Les clients qui abandonnent — *structure : `PriorityQueue` par échéance*
@@ -474,6 +483,14 @@ et les clients déjà attribués.
 
 **Pièges.** Le nombre de paires est (Uber libres × clients) : avec beaucoup de clients, limitez-vous
 aux k plus proches de chaque Uber.
+
+**Réponse** Le Dispatcher trie toutes les paires (Uber libre, client) par distance dans une PriorityQueue,
+et les attribue de la plus courte à la plus longue. Deux HashSet font sauter les paires dont l'Uber ou le client est déjà pris.
+Avant, chaque Uber prenait le client le plus proche de lui, et la course entre threads décidait qui gagnait.
+Exemple sur une rue droite : U1 est à la position 0, le client A à 40, U2 à 100 et le client B à 400. 
+Les deux Uber veulent A. Si U2 l'obtient en premier, U1 doit aller chercher B, et la flotte roule 60 + 400 = 460.
+Le glouton prend toujours (U1, A) en premier, et la flotte roule 40 + 300 = 340, quel que soit l'ordre des threads.
+Avec U Uber libres et C clients en attente, la complexité est O(U × C) en mémoire : la file contient une paire par combinaison. Un seul thread décide, donc deux Uber ne peuvent plus viser le même client, et tryClaim() n'est plus nécessaire pour la concurrence.
 
 ---
 

@@ -1,19 +1,16 @@
 package com.transit.agent;
 
 import com.transit.model.CityMap;
-import com.transit.model.Node;
 import com.transit.model.Time;
 import com.transit.trip.Roads;
 
 import java.util.ArrayDeque;
-import java.util.Comparator;
 import java.util.Deque;
 import java.util.List;
 import java.util.Random;
 
 /**
- * Agent proactif. Libre, il réserve la demande ouverte la plus proche (ou erre, sans jamais faire
- * demi-tour sauf en cul-de-sac) ; ensuite il va chercher le client, le prend à bord, puis roule
+ * le prend à bord, puis roule
  * jusqu'au dépôt, chaque fois par la route la plus rapide. Il s'arrête une minute simulée à la prise
  * en charge et au dépôt, le temps que le client monte ou descende.
  */
@@ -23,7 +20,6 @@ public final class Uber implements Agent {
     private final CityMap map;
     private final Movement movement;
     private final Random random;
-    private final UberRequests requests;
 
     private final Deque<Integer> route = new ArrayDeque<>();
     private Customer customer;
@@ -34,19 +30,16 @@ public final class Uber implements Agent {
     /** Un Uber transporte un client (ou un groupe qui voyage ensemble) à la fois. */
     public static final int CAPACITY = 1;
 
-    public Uber(String id, CityMap map, int startNode, Random random, UberRequests requests) {
+    public Uber(String id, CityMap map, int startNode, Random random) {
         this.id = id;
         this.map = map;
         this.movement = new Movement(map, startNode);
         this.random = random;
-        this.requests = requests;
     }
 
     @Override
     public void update(long currentTick) {
-        if (customer == null) {
-            claimNearestRequest();
-        }
+
         if (stopTicksLeft > 0) {
             stopTicksLeft--; // arrêté le temps que le client monte ou descende
         } else if (movement.isIdle()) {
@@ -62,24 +55,6 @@ public final class Uber implements Agent {
         movement.step();
     }
 
-    /**
-     * Essaie les demandes ouvertes de la plus proche à la plus lointaine ; un autre Uber peut gagner n'importe laquelle.
-     */
-    private void claimNearestRequest() {
-        Node here = map.node(movement.targetNode());
-        List<Customer> byDistance = requests.open().stream()
-                .sorted(Comparator.comparingDouble(c -> here.distanceTo(map.node(c.currentRide().from()))))
-                .toList();
-        for (Customer candidate : byDistance) {
-            if (candidate.tryClaim()) {
-                customer = candidate;
-                onBoard = false;
-                driveTo(candidate.currentRide().from());
-                return;
-            }
-        }
-    }
-
     /** À la prise en charge : prend le client à bord. Au dépôt : le fait descendre et redevient libre. */
     private void arrive(long currentTick) {
         if (!onBoard) {
@@ -91,6 +66,19 @@ public final class Uber implements Agent {
             customer = null;
             onBoard = false;
         }
+    }
+
+    /** Le dispatcher attribue ce client à cet Uber libre (thread du moteur). */
+    public void assign(Customer candidate) {
+        candidate.tryClaim();   // WAITING -> ASSIGNED : il disparaît des demandes ouvertes au tick suivant
+        customer = candidate;
+        onBoard = false;
+        driveTo(candidate.currentRide().from());
+    }
+
+    /** Le nœud d'où l'Uber repartira : là où il sera de nouveau arrêté. */
+    public int positionNode() {
+        return movement.targetNode();
     }
 
     /** Planifie la route à partir de l'endroit où l'Uber sera de nouveau arrêté. */
