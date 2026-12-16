@@ -46,6 +46,8 @@ public final class Simulation implements Runnable {
     private final BusStops busStops = new BusStops();
     private final Metrics metrics = new Metrics();
     private final UberRequests uberRequests = new UberRequests();
+    private final Dispatcher dispatcher;
+    private final boolean fifoDispatch;
     private final CustomerSpawner spawner;
 
     private final int ticksPerSecond;
@@ -60,12 +62,19 @@ public final class Simulation implements Runnable {
         Random random = new Random(settings.seed());
         this.ticksPerSecond = settings.ticksPerSecond();
         this.fares = Fares.of(settings.fares());
+        this.dispatcher = new Dispatcher(map);
+        this.fifoDispatch = "fifo".equalsIgnoreCase(settings.fleet().uberDispatch());
         addBuses(map, settings.fleet());
         List<Integer> intersections = map.intersectionIds();
-            for (int i = 1; i <= settings.fleet().ubers(); i++) {
+        for (int i = 1; i <= settings.fleet().ubers(); i++) {
             int start = intersections.get(random.nextInt(intersections.size()));
-            // Q6 : Passe la stratégie de dispatch (nearest ou fifo) aux Uber
-            ubers.add(new Uber("UBER-" + i, map, start, random, uberRequests, settings.fleet().uberDispatch()));
+            if (fifoDispatch) {
+                // FAIT Q6 : Passe la stratégie FIFO aux Uber
+                ubers.add(new Uber("UBER-" + i, map, start, random, uberRequests, "fifo"));
+            } else {
+                // FAIT Q12 : Le dispatcher central attribue les Uber libres en mode nearest
+                ubers.add(new Uber("UBER-" + i, map, start, random));
+            }
         }
 
         TripPlanner planner = new TripPlanner(map, settings.customers().transferMinutes());
@@ -118,9 +127,12 @@ public final class Simulation implements Runnable {
         }
         busStops.refresh(buses);
 
-        // 2. Uber (en parallèle) : les Uber libres se disputent les demandes ouvertes
-        // TODO Q12 (★★★) : un dispatcher central qui apparie Uber et clients (PriorityQueue de paires) — voir docs/QUESTIONS.md
+        // 2. Uber (en parallèle) : dispatcher central (nearest) ou file FIFO (Q6)
+        // FAIT Q12 (★★★) : un dispatcher central qui apparie Uber et clients (PriorityQueue de paires) — voir docs/QUESTIONS.md
         uberRequests.refresh(customers);
+        if (!fifoDispatch) {
+            dispatcher.assign(ubers, uberRequests.open());
+        }
         ubers.parallelStream().forEach(u -> u.update(tick));
 
         // 3. Clients (en parallèle), en deux temps : tout le monde descend, puis tout le monde monte.

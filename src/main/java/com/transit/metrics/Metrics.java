@@ -23,7 +23,7 @@ public final class Metrics {
     private final LongAdder uberFares = new LongAdder();
     private final LongAdder uberRevenueCents = new LongAdder();
     private final LongAdder deliveredTripsPriceCents = new LongAdder();
-    // Q1 : Record atomique de la plus longue attente en ticks
+    // FAIT Q1 : Record atomique de la plus longue attente en ticks
     private final AtomicLong longestWaitTicks = new AtomicLong(0);
 
     public void recordSpawn() {
@@ -33,7 +33,7 @@ public final class Metrics {
     public void recordBoarding(long waitTicks) {
         boarded.increment();
         totalWaitTicks.add(waitTicks);
-        // Q1 : Mise à jour atomique du maximum sans verrou
+        // FAIT Q1 : Mise à jour atomique du maximum sans verrou
         longestWaitTicks.accumulateAndGet(waitTicks, Math::max);
     }
 
@@ -83,7 +83,7 @@ public final class Metrics {
         return average(totalTripTicks.sum(), delivered.sum());
     }
 
-    // Q1 : Conversion du record en minutes simulées
+    // FAIT Q1 : Conversion du record en minutes simulées
     public double longestWaitMinutes() {
         return Time.ticksToMinutes(longestWaitTicks.get());
     }

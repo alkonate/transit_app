@@ -12,10 +12,9 @@ import java.util.List;
 import java.util.Random;
 
 /**
- * Agent proactif. Libre, il réserve la demande ouverte la plus proche (ou erre, sans jamais faire
- * demi-tour sauf en cul-de-sac) ; ensuite il va chercher le client, le prend à bord, puis roule
- * jusqu'au dépôt, chaque fois par la route la plus rapide. Il s'arrête une minute simulée à la prise
- * en charge et au dépôt, le temps que le client monte ou descende.
+ * Agent proactif. Libre, il réserve la demande ouverte selon la stratégie configurée
+ * (ou reçoit un client du dispatcher, ou erre sans faire demi-tour sauf en cul-de-sac) ;
+ * ensuite il va chercher le client, le prend à bord, puis roule jusqu'au dépôt.
  */
 public final class Uber implements Agent {
 
@@ -24,7 +23,7 @@ public final class Uber implements Agent {
     private final Movement movement;
     private final Random random;
     private final UberRequests requests;
-    // Q6 : Stratégie FIFO activée si true, sinon "nearest"
+    // FAIT Q6 : Stratégie FIFO activée si true, sinon "nearest"
     private final boolean fifo;
 
     private final Deque<Integer> route = new ArrayDeque<>();
@@ -36,11 +35,16 @@ public final class Uber implements Agent {
     /** Un Uber transporte un client (ou un groupe qui voyage ensemble) à la fois. */
     public static final int CAPACITY = 1;
 
+    /** Constructeur à 4 arguments utilisé par le Dispatcher (Q12) et UberTest. */
+    public Uber(String id, CityMap map, int startNode, Random random) {
+        this(id, map, startNode, random, null, "nearest");
+    }
+
     public Uber(String id, CityMap map, int startNode, Random random, UberRequests requests) {
         this(id, map, startNode, random, requests, "nearest");
     }
 
-    // Q6 : Constructeur avec paramètre de stratégie ("nearest" ou "fifo")
+    // FAIT Q6 : Constructeur avec paramètre de stratégie ("nearest" ou "fifo")
     public Uber(String id, CityMap map, int startNode, Random random, UberRequests requests, String uberDispatch) {
         this.id = id;
         this.map = map;
@@ -52,7 +56,7 @@ public final class Uber implements Agent {
 
     @Override
     public void update(long currentTick) {
-        if (customer == null) {
+        if (customer == null && requests != null) {
             if (fifo) {
                 claimFifoRequest();
             } else {
@@ -74,7 +78,7 @@ public final class Uber implements Agent {
         movement.step();
     }
 
-    // Q6 : Prend la première demande disponible en tête de file (premier arrivé, premier servi)
+    // FAIT Q6 : Prend la première demande disponible en tête de file (premier arrivé, premier servi)
     private void claimFifoRequest() {
         Deque<Customer> queue = requests.fifo();
         while (!queue.isEmpty()) {
@@ -117,6 +121,19 @@ public final class Uber implements Agent {
             customer = null;
             onBoard = false;
         }
+    }
+
+    /** Le dispatcher attribue ce client à cet Uber libre (thread du moteur). */
+    public void assign(Customer candidate) {
+        candidate.tryClaim();   // WAITING -> ASSIGNED : il disparaît des demandes ouvertes au tick suivant
+        customer = candidate;
+        onBoard = false;
+        driveTo(candidate.currentRide().from());
+    }
+
+    /** Le nœud d'où l'Uber repartira : là où il sera de nouveau arrêté. */
+    public int positionNode() {
+        return movement.targetNode();
     }
 
     /** Planifie la route à partir de l'endroit où l'Uber sera de nouveau arrêté. */
