@@ -72,11 +72,9 @@ public final class Simulation implements Runnable {
             int start = intersections.get(random.nextInt(intersections.size()));
             if (fifoDispatch) {
                 // FAIT Q6 : Passe la stratégie FIFO aux Uber
-                ubers.add(new Uber("UBER-" + i, map, start, random, uberRequests, "fifo"));
-            } else {
+                ubers.add(new Uber("UBER-" + i, map, start, new Random(settings.seed() + i), uberRequests, "fifo"));            } else {
                 // FAIT Q12 : Le dispatcher central attribue les Uber libres en mode nearest
-                ubers.add(new Uber("UBER-" + i, map, start, random));
-            }
+                ubers.add(new Uber("UBER-" + i, map, start, new Random(settings.seed() + i)));            }
         }
 
         TripPlanner planner = new TripPlanner(map, settings.customers().transferMinutes());
