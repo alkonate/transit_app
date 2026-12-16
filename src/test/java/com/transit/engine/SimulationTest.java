@@ -9,6 +9,8 @@ import com.transit.map.MapGenerator;
 import com.transit.model.CityMap;
 import com.transit.model.Time;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.Test;
 
@@ -21,6 +23,10 @@ class SimulationTest {
     private static final Settings SETTINGS = Settings.defaults();
 
     private final CityMap map = TestMaps.defaultCity();
+
+    private static final int ONE_HOUR_TICKS = 60 * Time.TICKS_PER_SIM_MINUTE;
+    /** Le bug dépendait de l'ordre des threads : on compare plusieurs paires d'exécutions. */
+    private static final int REPEATS = 3;
 
     @Test
     void spawnsTheDefaultFleet() {
@@ -115,5 +121,27 @@ class SimulationTest {
         assertTrue(busyUberTicks > 0, "no Uber ever carried a customer");
         assertTrue(simulation.snapshot().waiting().stream().allMatch(c ->
                 c.mode() == CustomerView.Mode.BUS ? c.line() > 0 : c.line() == 0));
+    }
+
+    /**
+     * Non-régression du bug « même graine, arrivées différentes » (docs/bugs/meme-graine-arrivees-differentes.md) :
+     * les Uber tiraient dans le même {@link java.util.Random} que le générateur de clients, depuis plusieurs threads.
+     */
+    @Test
+    void sameSeedGivesTheSameCustomerArrivals() {
+        for (int run = 0; run < REPEATS; run++) {
+            assertEquals(arrivalsPerTick(), arrivalsPerTick(), "run " + run);
+        }
+    }
+
+    /** Le nombre total de clients apparus, après chaque tick d'une heure simulée. */
+    private List<Long> arrivalsPerTick() {
+        Simulation simulation = new Simulation(map, SETTINGS);
+        List<Long> spawned = new ArrayList<>();
+        for (int tick = 0; tick < ONE_HOUR_TICKS; tick++) {
+            simulation.tick();
+            spawned.add(simulation.snapshot().stats().spawned());
+        }
+        return spawned;
     }
 }
